@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>The Human Body — MD Talk</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Raleway:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+:root {
+  --navy:        #0B1D3A;
+  --navy-deep:   #050D1A;
+  --navy-mid:    #0F2645;
+  --navy-light:  #163158;
+  --navy-surface:#0A1929;
+  --gold:        #C4A45A;
+  --gold-light:  #D4BA7A;
+  --gold-pale:   #E8D9B0;
+  --gold-line:   rgba(196,164,90,0.18);
+  --white:       #FFFFFF;
+  --cream:       rgba(255,255,255,0.88);
+  --muted:       rgba(255,255,255,0.42);
+  --rule:        rgba(196,164,90,0.12);
+  --serif: 'Cormorant Garamond', Georgia, serif;
+  --sans:  'Raleway', Arial, sans-serif;
+}
+body { font-family: var(--sans); background: var(--navy-deep); color: var(--white); line-height: 1.7; font-size: 15px; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+
+/* ══ PIN ══ */
+#pin-screen { position: fixed; inset: 0; z-index: 9999; background: var(--navy-deep); display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.9s ease, transform 0.9s ease; }
+#pin-screen::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 70% 50% at 20% 20%, rgba(196,164,90,0.06) 0%, transparent 60%), radial-gradient(ellipse 50% 60% at 80% 80%, rgba(22,49,88,0.5) 0%, transparent 60%); pointer-events: none; }
+#pin-screen::after { content: ''; position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(196,164,90,0.10) 1px, transparent 1px); background-size: 44px 44px; pointer-events: none; opacity: 0.6; }
+#pin-screen.unlocking { opacity: 0; transform: scale(1.03); pointer-events: none; }
+.pin-inner { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
+.pin-overline { font-size: 10px; font-weight: 600; letter-spacing: 5px; text-transform: uppercase; color: var(--gold); margin-bottom: 2rem; opacity: 0; animation: revealUp 0.9s cubic-bezier(0.22,1,0.36,1) 0.3s forwards; }
+.pin-title { font-family: var(--serif); font-size: clamp(2rem,6vw,3.2rem); font-weight: 300; color: var(--white); text-align: center; margin-bottom: 0.35rem; opacity: 0; animation: revealUp 1s cubic-bezier(0.22,1,0.36,1) 0.5s forwards; }
+.pin-title em { font-style: italic; color: var(--gold-light); }
+.pin-divider { width: 40px; height: 1px; background: var(--gold); margin: 1.5rem auto 1.75rem; opacity: 0; animation: revealUp 0.9s ease 0.65s forwards; }
+.pin-sub { font-size: 10px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 2.5rem; opacity: 0; animation: revealUp 0.9s ease 0.7s forwards; }
+.pin-label { font-size: 9px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: rgba(196,164,90,0.45); margin-bottom: 1.25rem; opacity: 0; animation: revealUp 0.9s ease 0.85s forwards; }
+.pin-dots { display: flex; gap: 1rem; margin-bottom: 2.25rem; opacity: 0; animation: revealUp 0.9s ease 0.95s forwards; }
+.pin-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(196,164,90,0.35); background: transparent; transition: background 0.2s, border-color 0.25s, transform 0.18s; }
+.pin-dot.filled { background: var(--gold); border-color: var(--gold); transform: scale(1.15); }
+.pin-keypad { display: grid; grid-template-columns: repeat(3, 64px); gap: 0.65rem; opacity: 0; animation: revealUp 0.9s ease 1.05s forwards; }
+.pin-key { width: 64px; height: 64px; border-radius: 50%; border: 1px solid rgba(196,164,90,0.15); background: rgba(255,255,255,0.03); color: var(--white); font-family: var(--serif); font-size: 1.4rem; font-weight: 300; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.18s, border-color 0.18s, transform 0.12s; -webkit-tap-highlight-color: transparent; }
+.pin-key:hover { background: rgba(196,164,90,0.08); border-color: rgba(196,164,90,0.35); }
+.pin-key.pressed { background: rgba(196,164,90,0.14); transform: scale(0.92); }
+.pin-key.key-empty { border: none; background: transparent; pointer-events: none; }
+.pin-key.key-del { font-family: var(--sans); font-size: 1rem; color: rgba(255,255,255,0.35); }
+.pin-error { margin-top: 1.25rem; font-size: 10px; letter-spacing: 2px; color: rgba(220,100,100,0.7); opacity: 0; transition: opacity 0.3s; text-align: center; }
+.pin-error.show { opacity: 1; }
+
+/* ══ PAGE ══ */
+#page { opacity: 0; transform: translateY(16px); transition: opacity 1.1s ease 0.2s, transform 1.1s ease 0.2s; pointer-events: none; }
+#page.revealed { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+/* ══ SIDE NAV ══ */
+.side-nav-toggle { position: fixed; top: 32px; left: 28px; z-index: 200; width: 40px; height: 40px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; cursor: pointer; background: none; border: none; -webkit-tap-highlight-color: transparent; }
+.side-nav-toggle span { display: block; width: 24px; height: 1px; background: var(--gold); transition: transform 0.5s cubic-bezier(0.22,1,0.36,1), opacity 0.4s ease, width 0.4s cubic-bezier(0.22,1,0.36,1); transform-origin: center; }
+.side-nav-toggle span:nth-child(2) { width: 16px; }
+.side-nav-toggle.open span:nth-child(1) { transform: translateY(6px) rotate(45deg); width: 24px; }
+.side-nav-toggle.open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+.side-nav-toggle.open span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); width: 24px; }
+.side-nav-overlay { position: fixed; inset: 0; z-index: 149; background: rgba(5,13,26,0.65); backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity 0.6s cubic-bezier(0.22,1,0.36,1); }
+.side-nav-overlay.show { opacity: 1; pointer-events: auto; }
+.side-nav { position: fixed; top: 0; left: 0; bottom: 0; z-index: 150; width: 300px; background: var(--navy-deep); border-right: 1px solid rgba(196,164,90,0.1); transform: translateX(-100%); transition: transform 0.65s cubic-bezier(0.22,1,0.36,1); display: flex; flex-direction: column; overflow: hidden; }
+.side-nav::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(196,164,90,0.08) 1px, transparent 1px); background-size: 44px 44px; pointer-events: none; opacity: 0.5; }
+.side-nav::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--gold), transparent); opacity: 0.4; }
+.side-nav.open { transform: translateX(0); }
+.side-nav-header { position: relative; z-index: 1; padding: 36px 32px 28px; border-bottom: 1px solid rgba(196,164,90,0.1); }
+.side-nav-brand { font-family: var(--sans); font-size: 10px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; color: var(--gold); display: block; margin-bottom: 6px; }
+.side-nav-subtitle { font-family: var(--serif); font-size: 1.1rem; font-weight: 300; font-style: italic; color: rgba(255,255,255,0.5); }
+.side-nav-links { position: relative; z-index: 1; flex: 1; padding: 20px 0; overflow-y: auto; scrollbar-width: none; }
+.side-nav-links::-webkit-scrollbar { display: none; }
+.side-nav-link { display: flex; align-items: center; gap: 16px; padding: 13px 32px; text-decoration: none; font-size: 10px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; color: rgba(255,255,255,0.35); position: relative; transition: color 0.3s ease, background 0.3s ease; border-left: 2px solid transparent; }
+.side-nav-link::before { content: ''; position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 0; height: 1px; background: var(--gold); transition: width 0.4s cubic-bezier(0.22,1,0.36,1); }
+.side-nav-link:hover { color: var(--white); background: rgba(196,164,90,0.05); }
+.side-nav-link:hover::before { width: 20px; }
+.side-nav-link.active { color: var(--gold); border-left-color: var(--gold); background: rgba(196,164,90,0.06); }
+.side-nav-link.active::before { width: 20px; }
+.side-nav-link-num { font-family: var(--serif); font-size: 11px; font-style: italic; color: rgba(196,164,90,0.35); min-width: 16px; transition: color 0.3s ease; }
+.side-nav-link:hover .side-nav-link-num, .side-nav-link.active .side-nav-link-num { color: var(--gold); }
+.side-nav-divider { margin: 8px 32px; height: 1px; background: rgba(196,164,90,0.08); }
+.side-nav-footer { position: relative; z-index: 1; padding: 24px 32px; border-top: 1px solid rgba(196,164,90,0.08); }
+.side-nav-footer-text { font-size: 10px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.15); }
+.side-nav.open .side-nav-link { animation: linkReveal 0.5s cubic-bezier(0.22,1,0.36,1) both; }
+.side-nav.open .side-nav-link:nth-child(1) { animation-delay: 0.10s; }
+.side-nav.open .side-nav-link:nth-child(2) { animation-delay: 0.15s; }
+.side-nav.open .side-nav-link:nth-child(3) { animation-delay: 0.20s; }
+.side-nav.open .side-nav-link:nth-child(4) { animation-delay: 0.25s; }
+.side-nav.open .side-nav-link:nth-child(5) { animation-delay: 0.30s; }
+.side-nav.open .side-nav-link:nth-child(6) { animation-delay: 0.35s; }
+.side-nav.open .side-nav-link:nth-child(7) { animation-delay: 0.40s; }
+.side-nav.open .side-nav-link:nth-child(8) { animation-delay: 0.45s; }
+.side-nav.open .side-nav-link:nth-child(9) { animation-delay: 0.50s; }
+.side-nav.open .side-nav-link:nth-child(10) { animation-delay: 0.55s; }
+
+/* ══ HERO ══ */
+.hero { min-height: 92vh; display: flex; align-items: center; justify-content: center; background: var(--navy-deep); position: relative; overflow: hidden; padding: 80px 32px 60px; isolation: isolate; }
+.hero::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 55% 60% at 95% 5%, rgba(196,164,90,0.09) 0%, transparent 55%), radial-gradient(ellipse 40% 40% at 85% 0%, rgba(22,49,88,0.6) 0%, transparent 50%); pointer-events: none; }
+.hero::after { content: ''; position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(196,164,90,0.10) 1px, transparent 1px); background-size: 44px 44px; pointer-events: none; opacity: 0.5; z-index: 0; }
+.hero-rule { position: absolute; bottom: 0; left: 0; right: 0; height: 1px; z-index: 5; background: linear-gradient(90deg, transparent 0%, rgba(196,164,90,0.2) 10%, rgba(196,164,90,0.75) 35%, rgba(196,164,90,1) 50%, rgba(196,164,90,0.75) 65%, rgba(196,164,90,0.2) 90%, transparent 100%); }
+.hero-geo { position: absolute; pointer-events: none; z-index: 1; }
+.hero-geo--ring { width: 400px; height: 400px; border-radius: 50%; border: 1px solid rgba(196,164,90,0.06); top: -120px; right: -80px; animation: geoFloat 20s ease-in-out infinite; }
+.hero-geo--ring2 { width: 280px; height: 280px; border-radius: 50%; border: 1px solid rgba(196,164,90,0.04); bottom: -60px; left: -60px; animation: geoFloat 24s ease-in-out infinite reverse; }
+.hero-geo--line { width: 1px; height: 160px; background: linear-gradient(180deg, transparent, rgba(196,164,90,0.15), transparent); top: 10%; left: 12%; animation: geoFloat 16s ease-in-out infinite; }
+.hero-geo--diamond { width: 14px; height: 14px; border: 1px solid rgba(196,164,90,0.12); transform: rotate(45deg); top: 25%; right: 18%; animation: geoPulse 6s ease-in-out infinite; }
+.hero-inner { position: relative; z-index: 2; max-width: 760px; text-align: center; }
+.hero-overline { font-size: 10px; font-weight: 600; letter-spacing: 6px; text-transform: uppercase; color: var(--gold); margin-bottom: 28px; opacity: 0; animation: revealUp 1s cubic-bezier(0.22,1,0.36,1) 0.2s forwards; }
+.hero-title { font-family: var(--serif); font-size: clamp(2.8rem,7vw,5rem); font-weight: 300; line-height: 1.0; color: var(--white); margin-bottom: 24px; letter-spacing: -0.02em; opacity: 0; animation: revealUp 1s cubic-bezier(0.22,1,0.36,1) 0.4s forwards; }
+.hero-title em { font-style: italic; font-weight: 400; background: linear-gradient(135deg, var(--gold), var(--gold-light)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.hero-divider { width: 48px; height: 1px; background: var(--gold); margin: 0 auto 24px; opacity: 0; animation: revealUp 1s ease 0.55s forwards; }
+.hero-desc { font-size: 15px; font-weight: 300; color: var(--muted); max-width: 560px; margin: 0 auto; line-height: 1.85; letter-spacing: 0.3px; opacity: 0; animation: revealUp 1s cubic-bezier(0.22,1,0.36,1) 0.65s forwards; }
+.hero-scroll { position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%); z-index: 2; opacity: 0; animation: revealUp 1s ease 1.2s forwards; }
+.hero-scroll span { display: block; width: 1px; height: 40px; background: linear-gradient(180deg, var(--gold), transparent); margin: 0 auto; animation: scrollPulse 2s ease-in-out infinite; }
+
+/* ══ MAIN ══ */
+.main { max-width: 960px; margin: 0 auto; padding: 0 32px; }
+.section { padding: 64px 0; border-bottom: 1px solid var(--rule); }
+.section:last-child { border-bottom: none; }
+
+.section-overline { font-size: 9px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; color: var(--gold); margin-bottom: 12px; display: block; }
+.section-title { font-family: var(--serif); font-size: clamp(1.8rem,3.5vw,2.6rem); font-weight: 300; color: var(--white); line-height: 1.15; margin-bottom: 12px; position: relative; padding-bottom: 24px; }
+.section-title::after { content: ''; position: absolute; bottom: 0; left: 0; width: 36px; height: 1px; background: var(--gold); }
+.section-title em { font-style: italic; color: var(--gold-light); }
+.section-intro { font-size: 14px; font-weight: 300; color: var(--muted); line-height: 1.9; margin-bottom: 48px; max-width: 700px; opacity: 0; transform: translateY(16px); transition: opacity 0.6s, transform 0.6s; }
+.section-intro.visible { opacity: 1; transform: translateY(0); }
+
+/* ══ PHASE ENTRIES ══ */
+.phase-entry { display: grid; grid-template-columns: 52px 1fr; padding: 36px 0; border-bottom: 1px solid var(--rule); opacity: 0; transform: translateY(20px); transition: opacity 0.65s ease, transform 0.65s ease; }
+.phase-entry.visible { opacity: 1; transform: translateY(0); }
+.phase-entry:last-child { border-bottom: none; }
+.phase-roman { font-family: var(--serif); font-size: 12px; font-style: italic; color: var(--gold); letter-spacing: 1px; padding-top: 4px; }
+.phase-main { padding-left: 32px; border-left: 1px solid var(--rule); }
+.phase-name { font-family: var(--serif); font-size: clamp(1.15rem,2vw,1.4rem); font-weight: 500; color: var(--gold-pale); margin-bottom: 4px; }
+.phase-name em { font-style: italic; font-weight: 300; color: var(--gold-light); font-size: 0.9em; }
+.phase-pt { font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(196,164,90,0.5); margin-bottom: 10px; }
+.phase-desc { font-size: 13.5px; font-weight: 300; color: var(--cream); line-height: 1.75; margin-bottom: 10px; }
+.phase-note { font-family: var(--serif); font-size: 1rem; font-style: italic; color: var(--muted); line-height: 1.65; border-top: 1px solid var(--rule); padding-top: 8px; margin-top: 8px; }
+.phase-note strong { font-style: normal; font-weight: 600; color: var(--gold-light); }
+
+/* ══ VOCAB GRID ══ */
+.vocab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1px; background: var(--rule); margin: 40px 0; opacity: 0; transform: translateY(20px); transition: opacity 0.7s, transform 0.7s; }
+.vocab-grid.visible { opacity: 1; transform: translateY(0); }
+.vocab-cell { background: var(--navy-mid); padding: 20px 24px; transition: background 0.2s; }
+.vocab-cell:hover { background: var(--navy-light); }
+.vocab-en { font-family: var(--serif); font-size: 1.15rem; font-weight: 500; color: var(--gold-pale); margin-bottom: 3px; }
+.vocab-pt { font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(196,164,90,0.55); margin-bottom: 6px; }
+.vocab-desc { font-size: 12.5px; font-weight: 300; color: var(--muted); line-height: 1.55; }
+
+/* ══ ANATOMY REGION HEADER ══ */
+.region-header { display: flex; align-items: center; gap: 20px; margin: 48px 0 24px; opacity: 0; transform: translateY(16px); transition: opacity 0.6s, transform 0.6s; }
+.region-header.visible { opacity: 1; transform: translateY(0); }
+.region-num { font-family: var(--serif); font-size: 3rem; font-weight: 300; color: rgba(196,164,90,0.2); line-height: 1; }
+.region-title-wrap h3 { font-family: var(--serif); font-size: 1.5rem; font-weight: 400; color: var(--white); }
+.region-title-wrap p { font-size: 9px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); margin-top: 2px; }
+
+/* ══ GOLDEN RULE BOX ══ */
+.golden-rule { background: linear-gradient(135deg, var(--navy-mid), var(--navy-light)); border: 1px solid var(--gold-line); padding: 32px 40px; margin: 32px 0; position: relative; overflow: hidden; opacity: 0; transform: translateY(16px); transition: opacity 0.7s, transform 0.7s; }
+.golden-rule.visible { opacity: 1; transform: translateY(0); }
+.golden-rule::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--gold), transparent); }
+.gr-label { font-size: 9px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); margin-bottom: 12px; display: block; }
+.gr-text { font-family: var(--serif); font-size: 1.1rem; color: var(--cream); line-height: 1.8; font-weight: 300; }
+.gr-text strong { font-weight: 600; color: var(--gold-pale); }
+
+/* ══ TWO-COL LAYOUT ══ */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--rule); margin: 32px 0; opacity: 0; transform: translateY(20px); transition: opacity 0.7s, transform 0.7s; }
+.two-col.visible { opacity: 1; transform: translateY(0); }
+.two-col-cell { background: var(--navy-mid); padding: 28px 32px; }
+.two-col-cell h4 { font-family: var(--serif); font-size: 1.2rem; font-weight: 500; color: var(--gold-pale); margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+.two-col-cell ul { list-style: none; }
+.two-col-cell ul li { display: flex; align-items: baseline; gap: 12px; padding: 6px 0; border-bottom: 1px solid rgba(196,164,90,0.06); font-size: 13px; font-weight: 300; color: var(--cream); line-height: 1.5; }
+.two-col-cell ul li:last-child { border-bottom: none; }
+.li-en { font-family: var(--serif); font-size: 1.05rem; font-weight: 500; color: var(--gold-pale); min-width: 130px; }
+.li-pt { font-size: 11px; color: var(--muted); font-weight: 400; }
+
+/* ══ SYSTEM CARDS ══ */
+.system-card { background: var(--navy-mid); border: 1px solid var(--gold-line); border-top: 3px solid var(--gold); padding: 32px 36px; margin-bottom: 1px; opacity: 0; transform: translateY(20px); transition: opacity 0.65s ease, transform 0.65s ease; }
+.system-card.visible { opacity: 1; transform: translateY(0); }
+.system-card.alt { border-top-color: #5fa8d8; border-color: rgba(100,160,220,0.2); }
+.system-card.alt2 { border-top-color: #80c9a0; border-color: rgba(100,200,160,0.15); }
+.system-card.alt3 { border-top-color: #c97878; border-color: rgba(200,120,120,0.15); }
+.system-card.alt4 { border-top-color: #b88cd8; border-color: rgba(184,140,216,0.15); }
+.system-card.alt5 { border-top-color: #d8b45a; border-color: rgba(216,180,90,0.2); }
+.sc-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 8px; }
+.sc-title { font-family: var(--serif); font-size: 1.5rem; font-weight: 500; color: var(--white); }
+.sc-title em { font-style: italic; font-weight: 300; color: var(--gold-light); font-size: 0.85em; }
+.sc-badge { font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; padding: 4px 12px; border-radius: 2px; background: rgba(196,164,90,0.1); color: var(--gold); border: 1px solid rgba(196,164,90,0.2); white-space: nowrap; }
+.system-card.alt .sc-badge { background: rgba(100,160,220,0.1); color: #88bfe8; border-color: rgba(100,160,220,0.2); }
+.system-card.alt2 .sc-badge { background: rgba(100,200,160,0.1); color: #80c9a0; border-color: rgba(100,200,160,0.2); }
+.system-card.alt3 .sc-badge { background: rgba(200,120,120,0.1); color: #e89898; border-color: rgba(200,120,120,0.2); }
+.system-card.alt4 .sc-badge { background: rgba(184,140,216,0.1); color: #c8a8e8; border-color: rgba(184,140,216,0.2); }
+.system-card.alt5 .sc-badge { background: rgba(216,180,90,0.1); color: var(--gold-light); border-color: rgba(216,180,90,0.2); }
+.sc-desc { font-size: 13.5px; font-weight: 300; color: var(--muted); line-height: 1.75; margin-bottom: 20px; }
+.sc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.sc-item { background: rgba(255,255,255,0.03); border: 1px solid rgba(196,164,90,0.08); padding: 12px 16px; }
+.sc-item-en { font-family: var(--serif); font-size: 1rem; font-weight: 500; color: var(--cream); }
+.sc-item-pt { font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: rgba(196,164,90,0.45); margin-top: 2px; }
+.sc-item-note { font-size: 11.5px; font-weight: 300; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+
+/* ══ CLINICAL NOTE BOX ══ */
+.clinical-note { border-left: 2px solid rgba(196,164,90,0.3); padding: 20px 28px; margin: 24px 0; background: rgba(196,164,90,0.04); opacity: 0; transform: translateY(16px); transition: opacity 0.6s, transform 0.6s; }
+.clinical-note.visible { opacity: 1; transform: translateY(0); }
+.cn-label { font-size: 9px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); margin-bottom: 10px; display: block; }
+.cn-text { font-family: var(--serif); font-size: 1.05rem; font-style: italic; color: var(--cream); line-height: 1.75; }
+.cn-text strong { font-style: normal; font-weight: 600; color: var(--gold-pale); }
+
+/* ══ MORE / FOOTER ══ */
+.more-section { background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 100%); padding: 80px 32px; display: flex; justify-content: space-between; align-items: center; gap: 40px; flex-wrap: wrap; border-top: 1px solid var(--rule); position: relative; overflow: hidden; }
+.more-section::before { content: ''; position: absolute; top: -40%; right: -8%; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, rgba(196,164,90,0.06) 0%, transparent 65%); pointer-events: none; }
+.more-left { font-family: var(--serif); font-size: clamp(1.3rem,2.5vw,1.9rem); font-weight: 300; line-height: 1.45; color: var(--white); max-width: 380px; }
+.more-left em { font-style: italic; color: var(--gold-light); }
+.more-links { display: flex; flex-direction: column; gap: 16px; position: relative; z-index: 1; }
+.btn-more { display: inline-flex; align-items: center; gap: 14px; font-size: 10px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--white); text-decoration: none; padding-bottom: 4px; border-bottom: 1px solid rgba(196,164,90,0.25); transition: color 0.25s, border-color 0.25s; }
+.btn-more:hover { color: var(--gold-light); border-color: var(--gold-light); }
+.btn-more.secondary { color: var(--muted); border-bottom-color: rgba(196,164,90,0.1); }
+.btn-more.secondary:hover { color: rgba(255,255,255,0.65); border-bottom-color: rgba(196,164,90,0.3); }
+.btn-arrow { transition: transform 0.25s; }
+.btn-more:hover .btn-arrow { transform: translateX(4px); }
+footer { background: var(--navy-deep); text-align: center; padding: 44px 24px; border-top: 1px solid var(--rule); position: relative; }
+footer::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); opacity: 0.25; }
+.footer-brand { font-family: var(--serif); font-size: 1.1rem; color: var(--gold); margin-bottom: 6px; letter-spacing: 1px; }
+.footer-copy { font-size: 10.5px; color: rgba(255,255,255,0.18); letter-spacing: 0.5px; }
+
+/* ══ ANIMATIONS ══ */
+@keyframes revealUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes geoFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-18px); } }
+@keyframes geoPulse { 0%,100% { opacity: 0.5; transform: rotate(45deg) scale(1); } 50% { opacity: 1; transform: rotate(45deg) scale(1.3); } }
+@keyframes scrollPulse { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 50.01% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+@keyframes shake { 0%,100%{ transform: translateX(0); } 20%{ transform: translateX(-7px); } 40%{ transform: translateX(7px); } 60%{ transform: translateX(-5px); } 80%{ transform: translateX(5px); } }
+@keyframes linkReveal { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: translateX(0); } }
+
+@media (max-width: 768px) {
+  .hero { min-height: 80vh; padding: 60px 20px 40px; }
+  .hero-geo--ring, .hero-geo--ring2 { display: none; }
+  .hero-scroll { display: none; }
+  .main { padding: 0 20px; }
+  .section { padding: 48px 0; }
+  .phase-entry { grid-template-columns: 36px 1fr; }
+  .phase-main { padding-left: 16px; }
+  .vocab-grid { grid-template-columns: 1fr; }
+  .two-col { grid-template-columns: 1fr; }
+  .sc-grid { grid-template-columns: 1fr 1fr; }
+  .more-section { flex-direction: column; align-items: flex-start; padding: 60px 20px; }
+  footer { padding: 36px 20px; }
+}
+</style>
+</head>
+<body>
+
+<!-- PIN -->
+<div id="pin-screen">
+  <div class="pin-inner">
+    <p class="pin-overline">Instituto MD Talk</p>
+    <h2 class="pin-title">The Human <em>Body</em></h2>
+    <div class="pin-divider"></div>
+    <p class="pin-sub">Medical Vocabulary · Clinical English</p>
+    <p class="pin-label">Enter access PIN</p>
+    <div class="pin-dots">
+      <div class="pin-dot" id="d0"></div><div class="pin-dot" id="d1"></div>
+      <div class="pin-dot" id="d2"></div><div class="pin-dot" id="d3"></div>
+    </div>
+    <div class="pin-keypad">
+      <button class="pin-key" data-v="1">1</button><button class="pin-key" data-v="2">2</button><button class="pin-key" data-v="3">3</button>
+      <button class="pin-key" data-v="4">4</button><button class="pin-key" data-v="5">5</button><button class="pin-key" data-v="6">6</button>
+      <button class="pin-key" data-v="7">7</button><button class="pin-key" data-v="8">8</button><button class="pin-key" data-v="9">9</button>
+      <button class="pin-key key-empty"></button><button class="pin-key" data-v="0">0</button><button class="pin-key key-del" data-v="del">&#9003;</button>
+    </div>
+    <p class="pin-error" id="pin-error">Incorrect PIN. Please try again.</p>
+  </div>
+</div>
+
+<!-- PAGE -->
+<div id="page">
+
+<button class="side-nav-toggle" id="navToggle" onclick="toggleNav()"><span></span><span></span><span></span></button>
+<div class="side-nav-overlay" id="navOverlay" onclick="closeNav()"></div>
+<div class="side-nav" id="sideNav">
+  <div class="side-nav-header">
+    <span class="side-nav-brand">MD Talk</span>
+    <span class="side-nav-subtitle">The Human Body</span>
+  </div>
+  <nav class="side-nav-links">
+    <a href="#body" class="side-nav-link" onclick="closeNav()"><span class="side-nav-link-num">I</span>The Body</a>
+    <a href="#body-regions" class="side-nav-link" onclick="closeNav()"><span class="side-nav-link-num">—</span>Regions &amp; Parts</a>
+    <a href="#body-planes" class="side-nav-link" onclick="closeNav()"><span class="side-nav-link-num">—</span>Planes &amp; Positions</a>
+    <div class="side-nav-divider"></div>
+    <a href="#organs" class="side-nav-link" onclick="closeNav()"><span class="side-nav-link-num">II</span>The Organs</a>
+    <a href="#organs-thorax" class="side-nav-link" onclick="closeNav()"><span class="side-nav-link-num">—</span>Thorax &amp; Abdomen</a>
+    <a href="#organs-head" class="side-nav-link" onclick="closeNav()"><span class="side-nav-link-num">—</span>Head &amp; Pelvis</a>
+    <div class="side-nav-divider"></div>
+    <a href="#systems" class="side-nav-link" onclick="closeNav()"><span class="side-nav-link-num">III</span>The Systems</a>
+    <div class="side-nav-divider"></div>
+    <a href="https://institutomdtalk.github.io/portaldoaluno/" class="side-nav-link" onclick="closeNav()"><span class="side-nav-link-num">&#8592;</span>Student Portal</a>
+  </nav>
+  <div class="side-nav-footer"><span class="side-nav-footer-text">Medical Vocabulary · Clinical English</span></div>
+</div>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="hero-geo hero-geo--ring"></div>
+  <div class="hero-geo hero-geo--ring2"></div>
+  <div class="hero-geo hero-geo--line"></div>
+  <div class="hero-geo hero-geo--diamond"></div>
+  <div class="hero-inner">
+    <p class="hero-overline">Instituto MD Talk · Medical Vocabulary · Foundation</p>
+    <h1 class="hero-title">The Human<br><em>Body</em></h1>
+    <div class="hero-divider"></div>
+    <p class="hero-desc">A complete reference covering the body, its regions, anatomical planes, major organs and all eleven body systems — with clinical vocabulary in English and Portuguese.</p>
+  </div>
+  <div class="hero-scroll"><span></span></div>
+  <div class="hero-rule"></div>
+</header>
+
+<main class="main">
+
+<!-- ══════════════════════════════════════════════════
+     SECTION I — THE BODY
+══════════════════════════════════════════════════ -->
+<section class="section" id="body">
+  <span class="section-overline">Section 01</span>
+  <h2 class="section-title">The <em>Human Body</em></h2>
+  <p class="section-intro" data-reveal>The human body is described in English using a combination of common anatomical terms and everyday vocabulary. Physicians must master both registers: formal clinical language for documentation and presentations, and accessible language for patient communication. This section covers the essential vocabulary for describing, locating and discussing body parts and positions.</p>
+
+  <div class="golden-rule" data-reveal>
+    <span class="gr-label">Clinical Note — Two Registers</span>
+    <p class="gr-text">In English, many body parts have two names: a <strong>common name</strong> (used with patients) and a <strong>clinical/anatomical term</strong> (used in documentation and peer communication). For example: <strong>belly button</strong> vs <strong>umbilicus</strong>; <strong>collarbone</strong> vs <strong>clavicle</strong>; <strong>kneecap</strong> vs <strong>patella</strong>. A competent physician must know and navigate both registers fluently.</p>
+  </div>
+
+  <!-- BODY REGIONS -->
+  <div class="region-header" id="body-regions" data-reveal>
+    <div class="region-num">01</div>
+    <div class="region-title-wrap">
+      <h3>Regions &amp; External Parts</h3>
+      <p>Head · Neck · Trunk · Limbs</p>
+    </div>
+  </div>
+
+  <div class="vocab-grid" data-reveal>
+    <div class="vocab-cell"><div class="vocab-en">Head</div><div class="vocab-pt">Cabeça</div><div class="vocab-desc">The uppermost part of the body, containing the brain, sensory organs and facial structures.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Skull / Cranium</div><div class="vocab-pt">Crânio</div><div class="vocab-desc">The bony structure that encloses and protects the brain. "Skull" in everyday use; "cranium" in clinical/anatomy contexts.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Face</div><div class="vocab-pt">Rosto / Face</div><div class="vocab-desc">The anterior surface of the head, including the forehead, eyes, nose, cheeks, mouth and chin.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Forehead / Brow</div><div class="vocab-pt">Testa / Fronte</div><div class="vocab-desc">The region between the hairline and the eyebrows. "Frontal region" in anatomical terminology.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Temple</div><div class="vocab-pt">Têmpora</div><div class="vocab-desc">The lateral region of the head, between the eye and the ear. Site of the temporal artery, palpable in temporal arteritis.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Neck</div><div class="vocab-pt">Pescoço / Cervical</div><div class="vocab-desc">Connects the head to the thorax. Contains the trachea, oesophagus, major vessels and cervical spine.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Shoulder</div><div class="vocab-pt">Ombro</div><div class="vocab-desc">The joint connecting the arm to the trunk. Composed of the glenohumeral joint, acromioclavicular joint and rotator cuff.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Chest / Thorax</div><div class="vocab-pt">Tórax / Peito</div><div class="vocab-desc">"Chest" in everyday communication; "thorax" in clinical/anatomical contexts. Contains the lungs and heart.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Breast</div><div class="vocab-pt">Mama / Seio</div><div class="vocab-desc">Glandular tissue on the anterior thorax. "Breast" is used for both sexes in clinical practice.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Abdomen / Belly</div><div class="vocab-pt">Abdômen / Barriga</div><div class="vocab-desc">"Abdomen" in clinical use; "belly" or "stomach" in everyday communication (note: the stomach is an organ, not the abdomen).</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Navel / Umbilicus</div><div class="vocab-pt">Umbigo</div><div class="vocab-desc">"Belly button" in everyday language; "umbilicus" in clinical documentation. Landmark for abdominal quadrant mapping.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Groin / Inguinal region</div><div class="vocab-pt">Virilha / Região inguinal</div><div class="vocab-desc">The junction between the abdomen and the thigh. Common site for hernias and lymph node examination.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Back</div><div class="vocab-pt">Costas / Dorso</div><div class="vocab-desc">The posterior aspect of the trunk. Clinically divided into upper (thoracic), mid and lower (lumbar) back.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Spine / Backbone</div><div class="vocab-pt">Coluna vertebral</div><div class="vocab-desc">"Spine" or "backbone" colloquially; "vertebral column" or "spinal column" in anatomy. Divided into cervical, thoracic, lumbar, sacral and coccygeal regions.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Buttocks / Gluteal region</div><div class="vocab-pt">Nádegas / Glúteos</div><div class="vocab-desc">"Buttocks" in everyday use; "gluteal region" clinically. Common intramuscular injection site.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Upper arm</div><div class="vocab-pt">Braço</div><div class="vocab-desc">The segment between the shoulder and the elbow. Contains the humerus, biceps and triceps.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Elbow</div><div class="vocab-pt">Cotovelo</div><div class="vocab-desc">The hinge joint between the upper arm and forearm. The lateral epicondyle is a landmark for "tennis elbow."</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Forearm</div><div class="vocab-pt">Antebraço</div><div class="vocab-desc">Between elbow and wrist. Contains the radius (lateral) and ulna (medial). Common site for venepuncture.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Wrist</div><div class="vocab-pt">Pulso / Punho</div><div class="vocab-desc">The articulation between the forearm and the hand. "Wrist" = the joint; "pulse" = the pulsation felt at the radial artery here.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Hand / Palm</div><div class="vocab-pt">Mão / Palma</div><div class="vocab-desc">"Hand" = the whole structure. "Palm" = the anterior (volar) surface. "Dorsum of the hand" = the posterior surface.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Fingers / Digits</div><div class="vocab-pt">Dedos da mão</div><div class="vocab-desc">Five per hand: thumb (1st), index (2nd), middle (3rd), ring (4th), little finger (5th). "Digit" is the clinical term.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Thigh</div><div class="vocab-pt">Coxa</div><div class="vocab-desc">The segment between the hip and the knee. Contains the femur, the longest bone in the body.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Knee / Patella</div><div class="vocab-pt">Joelho / Patela</div><div class="vocab-desc">"Knee" in common use; "patella" refers specifically to the kneecap. The patellar tendon reflex tests the L3–L4 nerve roots.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Leg (shin / calf)</div><div class="vocab-pt">Perna (tíbia / panturrilha)</div><div class="vocab-desc">Strictly, "leg" = between knee and ankle. "Shin" = anterior surface (tibia); "calf" = posterior (gastrocnemius/soleus).</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Ankle</div><div class="vocab-pt">Tornozelo</div><div class="vocab-desc">The joint between the leg and foot, formed by the tibia, fibula and talus. Common site of sprains and fractures.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Foot / Sole</div><div class="vocab-pt">Pé / Planta do pé</div><div class="vocab-desc">"Foot" = whole structure. "Sole" or "plantar surface" = inferior surface. "Dorsum of the foot" = superior surface.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Toes</div><div class="vocab-pt">Dedos do pé</div><div class="vocab-desc">Five per foot. The great toe (1st) or hallux is the largest. The Babinski sign is elicited by stroking the lateral sole toward the hallux.</div></div>
+    <div class="vocab-cell"><div class="vocab-en">Hip</div><div class="vocab-pt">Quadril</div><div class="vocab-desc">The ball-and-socket joint between the femur and pelvis. Hip fractures are common in the elderly and are associated with significant morbidity.</div></div>
+  </div>
+
+  <div class="clinical-note" data-reveal>
+    <span class="cn-label">Common Patient Communication Error</span>
+    <p class="cn-text">Patients often say <strong>"my stomach hurts"</strong> when they mean abdominal pain anywhere in the abdomen. In clinical documentation, always be specific: <strong>epigastric pain</strong>, <strong>right iliac fossa pain</strong>, <strong>periumbilical pain</strong> etc. Never document "stomach pain" unless you specifically mean gastric origin.</p>
+  </div>
+
+  <!-- ABDOMINAL QUADRANTS & REGIONS -->
+  <div class="region-header" data-reveal>
+    <div class="region-num">02</div>
+    <div class="region-title-wrap">
+      <h3>Abdominal Quadrants &amp; Regions</h3>
+      <p>Clinical reference map</p>
+    </div>
+  </div>
+
+  <div class="two-col" data-reveal>
+    <div class="two-col-cell">
+      <h4>Four Quadrants (clinical shorthand)</h4>
+      <ul>
+        <li><span class="li-en">RUQ</span><span class="li-pt">Quadrante superior direito — fígado, vesícula, cólon direito</span></li>
+        <li><span class="li-en">LUQ</span><span class="li-pt">Quadrante superior esquerdo — estômago, baço, cólon esquerdo</span></li>
+        <li><span class="li-en">RLQ</span><span class="li-pt">Quadrante inferior direito — apêndice, íleo distal, ovário direito</span></li>
+        <li><span class="li-en">LLQ</span><span class="li-pt">Quadrante inferior esquerdo — cólon sigmoide, ovário esquerdo</span></li>
+      </ul>
+    </div>
+    <div class="two-col-cell">
+      <h4>Nine Regions (anatomy &amp; precision)</h4>
+      <ul>
+        <li><span class="li-en">Epigastric</span><span class="li-pt">Epigástrio — acima do umbigo, entre hipocôndrios</span></li>
+        <li><span class="li-en">Umbilical</span><span class="li-pt">Região umbilical — centro do abdômen</span></li>
+        <li><span class="li-en">Hypogastric / Pubic</span><span class="li-pt">Hipogástrio — abaixo do umbigo</span></li>
+        <li><span class="li-en">R &amp; L Hypochondriac</span><span class="li-pt">Hipocôndrio direito e esquerdo</span></li>
+        <li><span class="li-en">R &amp; L Lumbar / Flank</span><span class="li-pt">Flanco direito e esquerdo</span></li>
+        <li><span class="li-en">R &amp; L Iliac / Inguinal</span><span class="li-pt">Fossa ilíaca direita e esquerda</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ANATOMICAL PLANES & POSITIONS -->
+  <div class="region-header" id="body-planes" data-reveal>
+    <div class="region-num">03</div>
+    <div class="region-title-wrap">
+      <h3>Anatomical Planes, Directions &amp; Positions</h3>
+      <p>Essential for imaging reports, physical examination and surgical communication</p>
+    </div>
+  </div>
+
+  <div class="phase-entry" data-reveal>
+    <div class="phase-roman">i</div>
+    <div class="phase-main">
+      <div class="phase-name">Anatomical Planes</div>
+      <div class="phase-pt">Planos anatômicos</div>
+      <div class="phase-desc">Reference planes divide the body for descriptive and imaging purposes. Every radiology report, operative note and anatomical description uses these terms.</div>
+      <div class="phase-note">
+        <strong>Sagittal plane</strong> — plano sagital: divides the body into left and right. The midline (midsagittal) divides it equally.<br>
+        <strong>Coronal / Frontal plane</strong> — plano coronal/frontal: divides the body into anterior and posterior (front and back).<br>
+        <strong>Transverse / Axial / Horizontal plane</strong> — plano transversal/axial: divides the body into superior and inferior (top and bottom). Used extensively in CT and MRI imaging.
+      </div>
+    </div>
+  </div>
+
+  <div class="phase-entry" data-reveal>
+    <div class="phase-roman">ii</div>
+    <div class="phase-main">
+      <div class="phase-name">Directional Terms</div>
+      <div class="phase-pt">Termos de direção e posição relativa</div>
+      <div class="phase-desc">Used to describe the location of structures relative to each other. Critical for accurate clinical communication, examination findings and imaging reports.</div>
+      <div class="phase-note">
+        <strong>Anterior / Posterior</strong> — frontal / dorsal (front / back)<br>
+        <strong>Superior / Inferior</strong> — superior / inferior (above / below)<br>
+        <strong>Medial / Lateral</strong> — medial / lateral (toward midline / away from midline)<br>
+        <strong>Proximal / Distal</strong> — proximal / distal (closer to / further from the point of attachment)<br>
+        <strong>Superficial / Deep</strong> — superficial / profundo (toward / away from the surface)<br>
+        <strong>Ipsilateral / Contralateral</strong> — ipsilateral / contralateral (same side / opposite side)
+      </div>
+    </div>
+  </div>
+
+  <div class="phase-entry" data-reveal>
+    <div class="phase-roman">iii</div>
+    <div class="phase-main">
+      <div class="phase-name">Patient Positions</div>
+      <div class="phase-pt">Posições do paciente</div>
+      <div class="phase-desc">Standard positions used in examination, surgery, procedures and nursing care. Every clinician must recognise and communicate these accurately.</div>
+      <div class="phase-note">
+        <strong>Supine</strong> — decúbito dorsal: lying on the back, face up. Standard for most examinations and supine X-rays.<br>
+        <strong>Prone</strong> — decúbito ventral: lying face down. Used in spinal procedures and prone positioning in ARDS.<br>
+        <strong>Lateral decubitus</strong> — decúbito lateral: lying on the side. Right or left. Used in chest X-rays to detect effusions and in lumbar puncture.<br>
+        <strong>Fowler's position</strong> — posição de Fowler: semi-recumbent (30–90°). Standard for post-operative and respiratory patients.<br>
+        <strong>Trendelenburg</strong> — posição de Trendelenburg: supine, head down, feet elevated. Used in shock management and some surgical procedures.<br>
+        <strong>Lithotomy</strong> — posição de litotomia: supine, legs elevated and spread. Used in gynaecological and urological examinations and procedures.
+      </div>
+    </div>
+  </div>
+
+  <div class="clinical-note" data-reveal>
+    <span class="cn-label">Common Mistake — "Stomach" vs "Abdomen"</span>
+    <p class="cn-text">One of the most frequent vocabulary errors among Brazilian physicians communicating in English: using <strong>"stomach"</strong> when referring to the entire abdomen. The stomach (<em>estômago</em>) is a single organ in the upper abdomen. When you mean the abdominal cavity or region, always say <strong>"abdomen"</strong> or <strong>"abdominal area."</strong></p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════
+     SECTION II — THE ORGANS
+══════════════════════════════════════════════════ -->
+<section class="section" id="organs">
+  <span class="section-overline">Section 02</span>
+  <h2 class="section-title">The <em>Organs</em></h2>
+  <p class="section-intro" data-reveal>Organs are discrete, specialised structures composed of different tissue types that work together to perform a specific function. English organ vocabulary follows Latin and Greek roots. Knowing the prefix of an organ name often reveals the clinical terminology: inflammation (-itis), surgical removal (-ectomy), visual inspection (-oscopy), incision (-otomy), and so on.</p>
+
+  <div class="golden-rule" data-reveal>
+    <span class="gr-label">Clinical Terminology Pattern — Must Know</span>
+    <p class="gr-text">Organ name + suffix = clinical term. <strong>Appendix → appendic-itis</strong> (inflammation) → <strong>appendic-ectomy</strong> (removal). <strong>Liver → hepat-itis</strong> (hepato- = liver). <strong>Kidney → nephr-itis</strong> (nephro- = kidney). <strong>Heart → cardi-ology</strong> (cardio- = heart). Mastering these roots allows you to decode and construct clinical vocabulary without memorising every term individually.</p>
+  </div>
+
+  <!-- THORACIC ORGANS -->
+  <div class="region-header" id="organs-thorax" data-reveal>
+    <div class="region-num">01</div>
+    <div class="region-title-wrap">
+      <h3>Thoracic Organs</h3>
+      <p>Heart · Lungs · Mediastinal structures</p>
+    </div>
+  </div>
+
+  <div class="phase-entry" data-reveal>
+    <div class="phase-roman">i</div>
+    <div class="phase-main">
+      <div class="phase-name">Heart <em>— Coração</em></div>
+      <div class="phase-pt">Cardio- · Prefix: cardio- / cardi-</div>
+      <div class="phase-desc">A hollow, muscular organ roughly the size of a fist, located in the mediastinum slightly left of centre. It functions as a double pump, circulating blood through the pulmonary and systemic circuits. Divided into four chambers: right atrium, right ventricle, left atrium and left ventricle. Separated by the cardiac septum.</div>
+      <div class="phase-note"><strong>Key vocabulary:</strong> atrium (átrio) · ventricle (ventrículo) · myocardium (miocárdio) · pericardium (pericárdio) · endocardium (endocárdio) · aorta (aorta) · coronary arteries (artérias coronárias) · valve (valva: mitral, tricuspid, aortic, pulmonary) · cardiac output (débito cardíaco) · ejection fraction (fração de ejeção)</div>
+    </div>
+  </div>
+
+  <div class="phase-entry" data-reveal>
+    <div class="phase-roman">ii</div>
+    <div class="phase-main">
+      <div class="phase-name">Lungs <em>— Pulmões</em></div>
+      <div class="phase-pt">Pneumo- / Pulmon- · Prefix: pneumo- / pulmon-</div>
+      <div class="phase-desc">Two spongy, air-filled organs occupying most of the thoracic cavity. The right lung has three lobes (upper, middle, lower); the left has two (upper, lower) to accommodate the cardiac notch. Each lobe is divided into segments, then lobules, then alveoli — where gas exchange occurs.</div>
+      <div class="phase-note"><strong>Key vocabulary:</strong> trachea (traqueia) · bronchus/bronchi (brônquio/s) · bronchioles (bronquíolos) · alveoli (alvéolos) · pleura (pleura: visceral / parietal) · diaphragm (diafragma) · hilum (hilo pulmonar) · carina (carina traqueal) · spirometry (espirometria) · tidal volume (volume corrente)</div>
+    </div>
+  </div>
+
+  <div class="phase-entry" data-reveal>
+    <div class="phase-roman">iii</div>
+    <div class="phase-main">
+      <div class="phase-name">Oesophagus <em>— Esôfago</em></div>
+      <div class="phase-pt">Esophago- / Oesophago-</div>
+      <div class="phase-desc">A muscular tube approximately 25 cm long connecting the pharynx to the stomach. It passes through the posterior mediastinum and pierces the diaphragm at the oesophageal hiatus. Responsible for peristaltic transport of food. The lower oesophageal sphincter (LOS) prevents gastric reflux.</div>
+      <div class="phase-note"><strong>Key vocabulary:</strong> pharynx (faringe) · lower oesophageal sphincter / LOS (esfíncter esofágico inferior / EEI) · peristalsis (peristaltismo) · dysphagia (disfagia) · Barrett's oesophagus (esôfago de Barrett) · oesophagoscopy (esofagoscopia)</div>
+    </div>
+  </div>
+
+  <!-- ABDOMINAL ORGANS -->
+  <div class="region-header" data-reveal>
+    <div class="region-num">02</div>
+    <div class="region-title-wrap">
+      <h3>Abdominal Organs</h3>
+      <p>GI tract · Liver · Pancreas · Spleen · Kidneys</p>
+    </div>
+  </div>
+
+  <div class="phase-entry" data-reveal>
+    <div class="phase-roman">iv</div>
+    <div class="phase-main">
+      <div class="phase-name">Stomach <em>— Estômago</em></div>
+      <div class="phase-pt">Gastro- · Prefix: gastr-</div>
+      <div class="phase-desc">A J-shaped muscular organ in the left upper quadrant / epigastrium. Receives food from the oesophagus via the cardia, stores and mechanically churns it, and initiates chemical digestion via hydrochloric acid and pepsin. Empties into the duodenum via the pylorus.</div>
+      <div class="phase-note"><strong>Key vocabulary:</strong> cardia (cárdia) · fundus (fundo) · body (corpo gástrico) · antrum (antro) · pylorus (piloro) · gastric mucosa (mucosa gástrica) · peptic ulcer (úlcera péptica) · gastritis (gastrite) · gastrectomy (gastrectomia)</div>
+    </div>
+  </div>
+
+  <div class="phase-entry" data-reveal>
+    <div class="phase-roman">v</div>
+    <div class="phase-main">
+      <div class="phase-name">Liver <em>— Fígado</em></div>
+      <div class="phase-pt">Hepato- · Prefix: hepat-</div>
+      <div class="phase-desc">The largest internal organ, located in the RUQ beneath the right hemidiaphragm. Divided into right and left lobes (and further into Couinaud segments for surgical planning). Performs over 500 functions including detoxification, protein synthesis (albumin, clotting factors), bile production and glycogen storage.</div>
+      <div class="phase-note"><strong>Key vocabulary:</strong> hepatocyte (hepatócito) · bile (bile) · bile duct (ducto biliar) · portal vein (veia porta) · hepatic artery (artéria hepática) · hepatitis (hepatite) · cirrhosis (cirrose) · ascites (ascite) · jaundice (icterícia) · bilirubin (bilirrubina) · transaminases: ALT/AST</div>
+    </div>
+  </div>
+
+  <div class="phase-entry" data-reveal>
+    <div class="phase-roman">vi</div>
+    <div class="phase-main">
+      <div class="phase-name">Gallbladder <em>— Vesícula biliar</em></div>
+      <div class="phase-pt">Cholecysto- · Prefix: cholecyst-</div>
+      <div class="phase-desc">A small pear-shaped sac on the inferior surface of the liver, in the right hypochondriac region. Stores and concentrates bile produced by the liver, releasing it into the duodenum via the cystic duct and common bile duct in response to cholecystokinin (CCK). Murphy's sign (pain on deep palpation of the RUQ during inspiration) is a key clinical sign of cholecystitis.</div>
+      <div class="phase-note"><strong>Key vocabulary:</strong> bile (bile) · gallstone / cholelithiasis (cálculo biliar / colelitíase) · cholecystitis (colecistite) · cholecystectomy (colecistectomia) · common bile duct / CBD (colédoco) · Murphy's sign (sinal de Murphy) · ERCP</div>
+    </div>
+  </div>
+
+  <div class="phase-entry" data-reveal>
+    <div class="phase-roman">vii</div>
+    <div class="phase-main">
+      <div class="phase-name">Pancreas <em>— Pâncreas</em></div>
+      <div class="phase-pt">Pancreato- · Prefix: pancreat-</div>
+      <div class="phase-desc">A dual-function gland (exocrine and endocrine) located retroperitoneally in the epigastrium, behind the stomach. The exocrine pancreas produces digestive enzymes (amylase, lipase, proteases) delivered via the pancreatic duct to the duodenum. The endocrine pancreas (islets of Langerhans) produces insulin, glucagon and somatostatin.</div>
+      <div class="phase-note"><strong>Key vocabulary:</strong> islets of Langerhans (ilhotas de Langerhans) · insulin (insulina) · glucagon (glucagon) · amylase (amilase) · lipase (lipase) · pancreatitis (pancreatite) · pancreatic duct (ducto pancreático) · head, body, tail of pancreas (cabeça, corpo, cauda)</div>
+    </div>
+  </div>
+
+  <div class="phase-entry" data-reveal>
+    <div class="phase-roman">viii</div>
+    <div class="phase-main">
+      <div class="phase-name">Small Intestine <em>— Intestino delgado</em></div>
+      <div class="phase-pt">Entero- / duodeno- / jejuno- / ileo-</div>
+      <div class="phase-desc">Approximately 6–7 metres long, divided into three sections: duodenum (25 cm, receives bile and pancreatic juice), jejunum (proximal 2/5) and ileum (distal 3/5). The primary site of nutrient absorption. The inner surface is greatly increased by plicae circulares, villi and microvilli (brush border).</div>
+      <div class="phase-note"><strong>Key vocabulary:</strong> duodenum (duodeno) · jejunum (jejuno) · ileum (íleo — note: ileum ≠ ilium, which is the pelvic bone) · villi (vilosidades) · absorption (absorção) · malabsorption (má absorção) · Crohn's disease (doença de Crohn) · ileostomy (ileostomia)</div>
+    </div>
+  </div>
+
+  <div class="phase-entry" data-reveal>
+    <div class="phase-roman">ix</div>
+    <div class="phase-main">
+      <div class="phase-name">Large Intestine <em>— Intestino grosso / Cólon</em></div>
+      <div class="phase-pt">Colo- / Procto- · Prefix: col-</div>
+      <div class="phase-desc">Approximately 1.5 metres long. Divided into caecum, ascending colon, transverse colon, descending colon, sigmoid colon, rectum and anal canal. Primary functions are water reabsorption and compaction of faeces.</div>
+      <div class="phase-note"><strong>Key vocabulary:</strong> caecum (ceco) · appendix (apêndice) · colon (cólon) · rectum (reto) · anal canal (canal anal) · haustra (haustras) · diverticulitis (diverticulite) · colitis (colite) · colonoscopy (colonoscopia) · colostomy (colostomia) · faeces / stool (fezes)</div>
+    </div>
+  </div>
+
+  <div class="phase-entry" data-reveal>
+    <div class="phase-roman">x</div>
+    <div class="phase-main">
+      <div class="phase-name">Spleen <em>— Baço</em></div>
+      <div class="phase-pt">Spleno- · Prefix: splen-</div>
+      <div class="phase-desc">Located in the LUQ under the left hemidiaphragm. The largest lymphoid organ. Functions include filtering blood, removing old or damaged red blood cells, immune surveillance (particularly against encapsulated bacteria) and haematopoiesis in foetal life. Normally not palpable — splenomegaly is a significant clinical finding.</div>
+      <div class="phase-note"><strong>Key vocabulary:</strong> splenomegaly (esplenomegalia) · splenectomy (esplenectomia) · red pulp (polpa vermelha) · white pulp (polpa branca) · haematopoiesis (hematopoiese) · hypersplenism (hiperesplenismo)</div>
+    </div>
+  </div>
+
+  <div class="phase-entry" data-reveal>
+    <div class="phase-roman">xi</div>
+    <div class="phase-main">
+      <div class="phase-name">Kidneys <em>— Rins</em></div>
+      <div class="phase-pt">Nephro- / Reno- · Prefix: nephr- / ren-</div>
+      <div class="phase-desc">Two bean-shaped organs in the retroperitoneal space at the level of T12–L3. The right kidney is slightly lower due to the liver. Functions include filtration of blood, regulation of fluid and electrolyte balance, acid-base homeostasis, renin secretion (blood pressure regulation) and erythropoietin production (red blood cell stimulation). Each kidney contains approximately one million nephrons.</div>
+      <div class="phase-note"><strong>Key vocabulary:</strong> nephron (néfron) · glomerulus (glomérulo) · renal cortex (córtex renal) · renal medulla (medula renal) · renal pelvis (pelve renal) · ureter (ureter) · GFR / glomerular filtration rate (TFG / taxa de filtração glomerular) · creatinine (creatinina) · nephrolithiasis (nefrolitíase — pedra no rim) · acute kidney injury / AKI (lesão renal aguda / LRA)</div>
+    </div>
+  </div>
+
+  <!-- HEAD & PELVIC ORGANS -->
+  <div class="region-header" id="organs-head" data-reveal>
+    <div class="region-num">03</div>
+    <div class="region-title-wrap">
+      <h3>Head, Neck &amp; Pelvic Organs</h3>
+      <p>Brain · Thyroid · Bladder · Reproductive organs</p>
+    </div>
+  </div>
+
+  <div class="phase-entry" data-reveal>
+    <div class="phase-roman">xii</div>
+    <div class="phase-main">
+      <div class="phase-name">Brain <em>— Cérebro / Encéfalo</em></div>
+      <div class="phase-pt">Neuro- / Cerebro- / Encephalo- · Prefix: neur- / cerebr- / encephal-</div>
+      <div class="phase-desc">The central organ of the nervous system, housed within the cranium. Divided into the cerebrum (cerebral cortex with four lobes: frontal, parietal, temporal, occipital), cerebellum and brainstem (midbrain, pons, medulla oblongata). The brain is protected by three meningeal layers: dura mater, arachnoid mater and pia mater. Cerebrospinal fluid (CSF) circulates in the subarachnoid space and ventricles.</div>
+      <div class="phase-note"><strong>Key vocabulary:</strong> cerebral cortex (córtex cerebral) · frontal lobe (lobo frontal) · cerebellum (cerebelo) · brainstem (tronco encefálico) · meninges (meninges) · CSF / cerebrospinal fluid (LCR / líquido cefalorraquidiano) · blood-brain barrier (barreira hematoencefálica) · stroke (AVC) · seizure (convulsão / crise epiléptica)</div>
+    </div>
+  </div>
+
+  <div class="phase-entry" data-reveal>
+    <div class="phase-roman">xiii</div>
+    <div class="phase-main">
+      <div class="phase-name">Thyroid Gland <em>— Glândula tireoide</em></div>
+      <div class="phase-pt">Thyro- · Prefix: thyro-</div>
+      <div class="phase-desc">A butterfly-shaped endocrine gland located in the anterior neck, below the larynx. Produces thyroxine (T4) and triiodothyronine (T3), which regulate metabolic rate, heart rate, temperature and growth. Also produces calcitonin (from parafollicular C-cells), which lowers blood calcium. Regulated by TSH from the anterior pituitary.</div>
+      <div class="phase-note"><strong>Key vocabulary:</strong> T3 / T4 / TSH · thyroiditis (tireoidite) · hypothyroidism (hipotireoidismo) · hyperthyroidism (hipertireoidismo) · goitre (bócio) · thyroidectomy (tireoidectomia) · Hashimoto's / Graves' disease</div>
+    </div>
+  </div>
+
+  <div class="phase-entry" data-reveal>
+    <div class="phase-roman">xiv</div>
+    <div class="phase-main">
+      <div class="phase-name">Bladder <em>— Bexiga</em></div>
+      <div class="phase-pt">Cysto- / Vesico- · Prefix: cyst-</div>
+      <div class="phase-desc">A hollow, distensible muscular organ in the pelvis that stores urine produced by the kidneys. Urine arrives via the ureters and is expelled through the urethra. Normal capacity is approximately 400–600 mL. The detrusor muscle contracts during micturition (urination). The internal urethral sphincter (involuntary) and external urethral sphincter (voluntary) control urinary continence.</div>
+      <div class="phase-note"><strong>Key vocabulary:</strong> detrusor muscle (músculo detrusor) · urethra (uretra) · micturition / voiding (micção) · urinary retention (retenção urinária) · incontinence (incontinência urinária) · cystitis (cistite) · cystoscopy (cistoscopia) · catheter (sonda vesical)</div>
+    </div>
+  </div>
+
+  <div class="two-col" data-reveal>
+    <div class="two-col-cell">
+      <h4>Female Reproductive Organs</h4>
+      <ul>
+        <li><span class="li-en">Uterus / Womb</span><span class="li-pt">Útero — histero- (histerectomia)</span></li>
+        <li><span class="li-en">Ovaries</span><span class="li-pt">Ovários — oophor- (ooforectomia)</span></li>
+        <li><span class="li-en">Fallopian tubes</span><span class="li-pt">Tubas uterinas — salping- (salpingectomia)</span></li>
+        <li><span class="li-en">Cervix</span><span class="li-pt">Colo do útero — cervic-</span></li>
+        <li><span class="li-en">Vagina</span><span class="li-pt">Vagina — colp- (colposcopia)</span></li>
+        <li><span class="li-en">Vulva</span><span class="li-pt">Vulva — inclui grandes e pequenos lábios</span></li>
+        <li><span class="li-en">Placenta</span><span class="li-pt">Placenta — órgão temporário da gravidez</span></li>
+      </ul>
+    </div>
+    <div class="two-col-cell">
+      <h4>Male Reproductive Organs</h4>
+      <ul>
+        <li><span class="li-en">Testes / Testicles</span><span class="li-pt">Testículos — orchi- (orquiectomia)</span></li>
+        <li><span class="li-en">Epididymis</span><span class="li-pt">Epidídimo — maturação dos espermatozoides</span></li>
+        <li><span class="li-en">Vas deferens</span><span class="li-pt">Ducto deferente — vasectomia</span></li>
+        <li><span class="li-en">Prostate gland</span><span class="li-pt">Próstata — prostat- (prostatectomia)</span></li>
+        <li><span class="li-en">Seminal vesicles</span><span class="li-pt">Vesículas seminais</span></li>
+        <li><span class="li-en">Penis</span><span class="li-pt">Pênis — falo-</span></li>
+        <li><span class="li-en">Scrotum</span><span class="li-pt">Escroto — bolsa escrotal</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="clinical-note" data-reveal>
+    <span class="cn-label">Critical Distinction — Ileum vs Ilium</span>
+    <p class="cn-text"><strong>Ileum</strong> (íleo) = the final and longest section of the small intestine. <strong>Ilium</strong> (ílio) = the largest of the three bones forming the pelvis (hip bone). These are pronounced identically in English — context makes the meaning clear. In written documentation, spelling is critical to avoid serious misunderstanding.</p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════
+     SECTION III — THE SYSTEMS
+══════════════════════════════════════════════════ -->
+<section class="section" id="systems">
+  <span class="section-overline">Section 03</span>
+  <h2 class="section-title">The Body <em>Systems</em></h2>
+  <p class="section-intro" data-reveal>The human body is organised into eleven major organ systems. Each system is a group of organs that cooperate to perform a broad physiological function. Physicians must not only name each system but also describe its function, list its principal organs and use the correct clinical vocabulary associated with it — in both documentation and oral communication at the bedside, in theatre and at conference.</p>
+
+  <!-- 1. CARDIOVASCULAR -->
+  <div class="system-card" data-reveal>
+    <div class="sc-header"><div class="sc-title">Cardiovascular System <em>— Sistema Cardiovascular</em></div><div class="sc-badge">Cardiology · Cardio-</div></div>
+    <div class="sc-desc">Transports blood, oxygen, nutrients, hormones and waste products throughout the body via a closed circuit of vessels. Composed of the heart (pump), arteries (carry blood away from the heart), veins (return blood to the heart) and capillaries (site of exchange). Two circuits: pulmonary (heart → lungs → heart) and systemic (heart → body → heart).</div>
+    <div class="sc-grid">
+      <div class="sc-item"><div class="sc-item-en">Heart</div><div class="sc-item-pt">Coração</div></div>
+      <div class="sc-item"><div class="sc-item-en">Arteries</div><div class="sc-item-pt">Artérias</div><div class="sc-item-note">Carry oxygenated blood (except pulmonary artery)</div></div>
+      <div class="sc-item"><div class="sc-item-en">Veins</div><div class="sc-item-pt">Veias</div><div class="sc-item-note">Carry deoxygenated blood (except pulmonary vein)</div></div>
+      <div class="sc-item"><div class="sc-item-en">Capillaries</div><div class="sc-item-pt">Capilares</div><div class="sc-item-note">Site of gas and nutrient exchange</div></div>
+      <div class="sc-item"><div class="sc-item-en">Aorta</div><div class="sc-item-pt">Aorta</div><div class="sc-item-note">Largest artery in the body</div></div>
+      <div class="sc-item"><div class="sc-item-en">Cardiac output</div><div class="sc-item-pt">Débito cardíaco</div><div class="sc-item-note">HR × stroke volume</div></div>
+      <div class="sc-item"><div class="sc-item-en">Blood pressure</div><div class="sc-item-pt">Pressão arterial</div><div class="sc-item-note">Systolic / Diastolic</div></div>
+      <div class="sc-item"><div class="sc-item-en">Arrhythmia</div><div class="sc-item-pt">Arritmia</div></div>
+    </div>
+  </div>
+
+  <!-- 2. RESPIRATORY -->
+  <div class="system-card alt" data-reveal>
+    <div class="sc-header"><div class="sc-title">Respiratory System <em>— Sistema Respiratório</em></div><div class="sc-badge">Pulmonology · Pneumo-</div></div>
+    <div class="sc-desc">Responsible for gas exchange between the body and the environment. Takes in oxygen (O₂) and expels carbon dioxide (CO₂). Divided into the upper respiratory tract (nose, pharynx, larynx) and lower respiratory tract (trachea, bronchi, lungs). The diaphragm is the primary muscle of respiration.</div>
+    <div class="sc-grid">
+      <div class="sc-item"><div class="sc-item-en">Nose / Nasal cavity</div><div class="sc-item-pt">Nariz / Cavidade nasal</div></div>
+      <div class="sc-item"><div class="sc-item-en">Pharynx</div><div class="sc-item-pt">Faringe</div></div>
+      <div class="sc-item"><div class="sc-item-en">Larynx</div><div class="sc-item-pt">Laringe — vocal cords</div></div>
+      <div class="sc-item"><div class="sc-item-en">Trachea</div><div class="sc-item-pt">Traqueia — windpipe</div></div>
+      <div class="sc-item"><div class="sc-item-en">Bronchi / Bronchioles</div><div class="sc-item-pt">Brônquios / Bronquíolos</div></div>
+      <div class="sc-item"><div class="sc-item-en">Alveoli</div><div class="sc-item-pt">Alvéolos — gas exchange</div></div>
+      <div class="sc-item"><div class="sc-item-en">Diaphragm</div><div class="sc-item-pt">Diafragma</div></div>
+      <div class="sc-item"><div class="sc-item-en">Pleura</div><div class="sc-item-pt">Pleura — visceral / parietal</div></div>
+    </div>
+  </div>
+
+  <!-- 3. NERVOUS -->
+  <div class="system-card alt2" data-reveal>
+    <div class="sc-header"><div class="sc-title">Nervous System <em>— Sistema Nervoso</em></div><div class="sc-badge">Neurology · Neuro-</div></div>
+    <div class="sc-desc">Controls and coordinates all body functions via electrical and chemical signals. Divided into the Central Nervous System (CNS: brain + spinal cord) and Peripheral Nervous System (PNS: all other nerves). The PNS is further divided into the somatic (voluntary) and autonomic (involuntary) nervous systems. The autonomic system has two branches: sympathetic ("fight or flight") and parasympathetic ("rest and digest").</div>
+    <div class="sc-grid">
+      <div class="sc-item"><div class="sc-item-en">Brain</div><div class="sc-item-pt">Encéfalo / Cérebro</div></div>
+      <div class="sc-item"><div class="sc-item-en">Spinal cord</div><div class="sc-item-pt">Medula espinal</div></div>
+      <div class="sc-item"><div class="sc-item-en">Neuron</div><div class="sc-item-pt">Neurônio</div></div>
+      <div class="sc-item"><div class="sc-item-en">Synapse</div><div class="sc-item-pt">Sinapse</div></div>
+      <div class="sc-item"><div class="sc-item-en">Nerve</div><div class="sc-item-pt">Nervo</div></div>
+      <div class="sc-item"><div class="sc-item-en">Cranial nerves</div><div class="sc-item-pt">Nervos cranianos (I–XII)</div></div>
+      <div class="sc-item"><div class="sc-item-en">Sympathetic</div><div class="sc-item-pt">Simpático — fight or flight</div></div>
+      <div class="sc-item"><div class="sc-item-en">Parasympathetic</div><div class="sc-item-pt">Parassimpático — rest and digest</div></div>
+    </div>
+  </div>
+
+  <!-- 4. MUSCULOSKELETAL -->
+  <div class="system-card alt3" data-reveal>
+    <div class="sc-header"><div class="sc-title">Musculoskeletal System <em>— Sistema Musculoesquelético</em></div><div class="sc-badge">Orthopaedics · Rheumatology</div></div>
+    <div class="sc-desc">Provides the body's structural framework, enables movement and protects internal organs. The skeletal component (206 bones in the adult) provides structure, mineral storage (calcium, phosphorus) and haematopoiesis (in red bone marrow). The muscular component (over 600 muscles) enables movement, maintains posture and generates heat. Bones are connected by joints (articulações); muscles to bones by tendons (tendões); bones to bones by ligaments (ligamentos).</div>
+    <div class="sc-grid">
+      <div class="sc-item"><div class="sc-item-en">Bone</div><div class="sc-item-pt">Osso — osteo-</div></div>
+      <div class="sc-item"><div class="sc-item-en">Muscle</div><div class="sc-item-pt">Músculo — myo-</div></div>
+      <div class="sc-item"><div class="sc-item-en">Joint / Articulation</div><div class="sc-item-pt">Articulação — arthro-</div></div>
+      <div class="sc-item"><div class="sc-item-en">Tendon</div><div class="sc-item-pt">Tendão</div></div>
+      <div class="sc-item"><div class="sc-item-en">Ligament</div><div class="sc-item-pt">Ligamento</div></div>
+      <div class="sc-item"><div class="sc-item-en">Cartilage</div><div class="sc-item-pt">Cartilagem</div></div>
+      <div class="sc-item"><div class="sc-item-en">Bone marrow</div><div class="sc-item-pt">Medula óssea</div></div>
+      <div class="sc-item"><div class="sc-item-en">Fracture</div><div class="sc-item-pt">Fratura</div></div>
+    </div>
+  </div>
+
+  <!-- 5. DIGESTIVE -->
+  <div class="system-card alt4" data-reveal>
+    <div class="sc-header"><div class="sc-title">Digestive System <em>— Sistema Digestório</em></div><div class="sc-badge">Gastroenterology · Gastro-</div></div>
+    <div class="sc-desc">Processes food and absorbs nutrients. The GI tract (gastrointestinal tract) runs from mouth to anus: mouth → oesophagus → stomach → small intestine (duodenum, jejunum, ileum) → large intestine (colon, rectum) → anus. Accessory organs (liver, gallbladder, pancreas) contribute digestive secretions. The mesentery supports and connects the intestines to the abdominal wall.</div>
+    <div class="sc-grid">
+      <div class="sc-item"><div class="sc-item-en">Mouth / Oral cavity</div><div class="sc-item-pt">Boca / Cavidade oral</div></div>
+      <div class="sc-item"><div class="sc-item-en">Salivary glands</div><div class="sc-item-pt">Glândulas salivares</div></div>
+      <div class="sc-item"><div class="sc-item-en">Oesophagus</div><div class="sc-item-pt">Esôfago</div></div>
+      <div class="sc-item"><div class="sc-item-en">Stomach</div><div class="sc-item-pt">Estômago — gastr-</div></div>
+      <div class="sc-item"><div class="sc-item-en">Small intestine</div><div class="sc-item-pt">Intestino delgado</div></div>
+      <div class="sc-item"><div class="sc-item-en">Colon</div><div class="sc-item-pt">Cólon — col-</div></div>
+      <div class="sc-item"><div class="sc-item-en">Liver</div><div class="sc-item-pt">Fígado — hepat-</div></div>
+      <div class="sc-item"><div class="sc-item-en">Pancreas</div><div class="sc-item-pt">Pâncreas — pancreat-</div></div>
+    </div>
+  </div>
+
+  <!-- 6. ENDOCRINE -->
+  <div class="system-card alt5" data-reveal>
+    <div class="sc-header"><div class="sc-title">Endocrine System <em>— Sistema Endócrino</em></div><div class="sc-badge">Endocrinology · Endocrin-</div></div>
+    <div class="sc-desc">Regulates body functions through chemical messengers (hormones) secreted directly into the bloodstream. Operates more slowly than the nervous system but produces longer-lasting effects. Controls metabolism, growth, reproduction, mood and homeostasis. The hypothalamus acts as the master regulator, connecting the nervous and endocrine systems via the pituitary gland.</div>
+    <div class="sc-grid">
+      <div class="sc-item"><div class="sc-item-en">Hypothalamus</div><div class="sc-item-pt">Hipotálamo</div></div>
+      <div class="sc-item"><div class="sc-item-en">Pituitary gland</div><div class="sc-item-pt">Hipófise</div></div>
+      <div class="sc-item"><div class="sc-item-en">Thyroid gland</div><div class="sc-item-pt">Tireoide</div></div>
+      <div class="sc-item"><div class="sc-item-en">Parathyroid glands</div><div class="sc-item-pt">Paratireoides</div></div>
+      <div class="sc-item"><div class="sc-item-en">Adrenal glands</div><div class="sc-item-pt">Suprarrenais — cortex + medulla</div></div>
+      <div class="sc-item"><div class="sc-item-en">Pancreas (endocrine)</div><div class="sc-item-pt">Ilhotas de Langerhans</div></div>
+      <div class="sc-item"><div class="sc-item-en">Gonads</div><div class="sc-item-pt">Gônadas — ovários / testículos</div></div>
+      <div class="sc-item"><div class="sc-item-en">Pineal gland</div><div class="sc-item-pt">Glândula pineal — melatonina</div></div>
+    </div>
+  </div>
+
+  <!-- 7. IMMUNE/LYMPHATIC -->
+  <div class="system-card" data-reveal>
+    <div class="sc-header"><div class="sc-title">Immune &amp; Lymphatic System <em>— Sistema Imune e Linfático</em></div><div class="sc-badge">Immunology · Immuno-</div></div>
+    <div class="sc-desc">Defends the body against pathogens, foreign substances and abnormal cells. The innate immune system provides non-specific, immediate defence. The adaptive immune system provides specific, memory-based defence (antibodies, T and B cells). The lymphatic system drains interstitial fluid, transports lipids and is the site of immune cell maturation and activation. Lymph nodes filter lymph and are palpated in clinical examination.</div>
+    <div class="sc-grid">
+      <div class="sc-item"><div class="sc-item-en">Lymph nodes</div><div class="sc-item-pt">Linfonodos / Gânglios</div></div>
+      <div class="sc-item"><div class="sc-item-en">Spleen</div><div class="sc-item-pt">Baço</div></div>
+      <div class="sc-item"><div class="sc-item-en">Thymus</div><div class="sc-item-pt">Timo — T-cell maturation</div></div>
+      <div class="sc-item"><div class="sc-item-en">Bone marrow</div><div class="sc-item-pt">Medula óssea — B-cell origin</div></div>
+      <div class="sc-item"><div class="sc-item-en">White blood cells</div><div class="sc-item-pt">Leucócitos — WBC</div></div>
+      <div class="sc-item"><div class="sc-item-en">Antibodies</div><div class="sc-item-pt">Anticorpos / Imunoglobulinas</div></div>
+      <div class="sc-item"><div class="sc-item-en">Lymph vessels</div><div class="sc-item-pt">Vasos linfáticos</div></div>
+      <div class="sc-item"><div class="sc-item-en">Tonsils</div><div class="sc-item-pt">Amígdalas — tonsilas palatinas</div></div>
+    </div>
+  </div>
+
+  <!-- 8. URINARY -->
+  <div class="system-card alt2" data-reveal>
+    <div class="sc-header"><div class="sc-title">Urinary System <em>— Sistema Urinário</em></div><div class="sc-badge">Urology / Nephrology · Nephro-</div></div>
+    <div class="sc-desc">Filters blood and produces urine to excrete metabolic waste products (primarily urea, creatinine, uric acid) and regulate fluid and electrolyte balance. Composed of two kidneys, two ureters, the bladder and the urethra. The kidneys also function as endocrine organs, secreting renin, erythropoietin and calcitriol (active vitamin D).</div>
+    <div class="sc-grid">
+      <div class="sc-item"><div class="sc-item-en">Kidneys</div><div class="sc-item-pt">Rins — nephro-</div></div>
+      <div class="sc-item"><div class="sc-item-en">Ureters</div><div class="sc-item-pt">Ureteres</div></div>
+      <div class="sc-item"><div class="sc-item-en">Bladder</div><div class="sc-item-pt">Bexiga — cysto-</div></div>
+      <div class="sc-item"><div class="sc-item-en">Urethra</div><div class="sc-item-pt">Uretra</div></div>
+      <div class="sc-item"><div class="sc-item-en">Nephron</div><div class="sc-item-pt">Néfron — functional unit</div></div>
+      <div class="sc-item"><div class="sc-item-en">Urine</div><div class="sc-item-pt">Urina</div></div>
+      <div class="sc-item"><div class="sc-item-en">GFR</div><div class="sc-item-pt">TFG — taxa de filtração glomerular</div></div>
+      <div class="sc-item"><div class="sc-item-en">Dialysis</div><div class="sc-item-pt">Diálise — hemo / peritoneal</div></div>
+    </div>
+  </div>
+
+  <!-- 9. INTEGUMENTARY -->
+  <div class="system-card alt3" data-reveal>
+    <div class="sc-header"><div class="sc-title">Integumentary System <em>— Sistema Tegumentar</em></div><div class="sc-badge">Dermatology · Derm-</div></div>
+    <div class="sc-desc">The body's outermost protective layer, comprising skin, hair, nails and exocrine glands (sweat and sebaceous glands). The largest organ in the body by surface area (~1.7–2 m²). Functions include protection from pathogens, UV radiation and dehydration; thermoregulation; sensory reception (touch, pain, temperature, pressure); vitamin D synthesis (via UV exposure); and excretion of waste through sweat.</div>
+    <div class="sc-grid">
+      <div class="sc-item"><div class="sc-item-en">Skin</div><div class="sc-item-pt">Pele — dermato-</div></div>
+      <div class="sc-item"><div class="sc-item-en">Epidermis</div><div class="sc-item-pt">Epiderme — outer layer</div></div>
+      <div class="sc-item"><div class="sc-item-en">Dermis</div><div class="sc-item-pt">Derme — inner layer</div></div>
+      <div class="sc-item"><div class="sc-item-en">Hypodermis</div><div class="sc-item-pt">Hipoderme — subcutaneous</div></div>
+      <div class="sc-item"><div class="sc-item-en">Hair follicle</div><div class="sc-item-pt">Folículo piloso</div></div>
+      <div class="sc-item"><div class="sc-item-en">Nail</div><div class="sc-item-pt">Unha — onicose / onicomicose</div></div>
+      <div class="sc-item"><div class="sc-item-en">Sweat glands</div><div class="sc-item-pt">Glândulas sudoríparas</div></div>
+      <div class="sc-item"><div class="sc-item-en">Melanocyte</div><div class="sc-item-pt">Melanócito — produz melanina</div></div>
+    </div>
+  </div>
+
+  <!-- 10. REPRODUCTIVE -->
+  <div class="system-card alt4" data-reveal>
+    <div class="sc-header"><div class="sc-title">Reproductive System <em>— Sistema Reprodutor</em></div><div class="sc-badge">Gynaecology · Urology</div></div>
+    <div class="sc-desc">Enables sexual reproduction. The female reproductive system produces ova (eggs), provides the environment for fertilisation and foetal development, and manages childbirth. The male reproductive system produces spermatozoa and delivers them for fertilisation. Both systems also function as endocrine organs, producing sex hormones (oestrogens, progesterone, testosterone) that affect multiple body systems.</div>
+    <div class="sc-grid">
+      <div class="sc-item"><div class="sc-item-en">Ovaries</div><div class="sc-item-pt">Ovários — oophor-</div></div>
+      <div class="sc-item"><div class="sc-item-en">Uterus</div><div class="sc-item-pt">Útero — hyster-</div></div>
+      <div class="sc-item"><div class="sc-item-en">Testes</div><div class="sc-item-pt">Testículos — orchi-</div></div>
+      <div class="sc-item"><div class="sc-item-en">Prostate</div><div class="sc-item-pt">Próstata</div></div>
+      <div class="sc-item"><div class="sc-item-en">Gametes</div><div class="sc-item-pt">Gametas — ova / spermatozoa</div></div>
+      <div class="sc-item"><div class="sc-item-en">Fertilisation</div><div class="sc-item-pt">Fecundação / Fertilização</div></div>
+      <div class="sc-item"><div class="sc-item-en">Hormones</div><div class="sc-item-pt">Oestrogen · Progesterone · Testosterone</div></div>
+      <div class="sc-item"><div class="sc-item-en">Menstrual cycle</div><div class="sc-item-pt">Ciclo menstrual</div></div>
+    </div>
+  </div>
+
+  <!-- 11. HAEMATOLOGICAL -->
+  <div class="system-card alt5" data-reveal>
+    <div class="sc-header"><div class="sc-title">Haematopoietic System <em>— Sistema Hematopoiético</em></div><div class="sc-badge">Haematology · Haemo-</div></div>
+    <div class="sc-desc">Encompasses the blood and the organs responsible for producing blood cells (haematopoiesis). Blood consists of plasma (55%) and formed elements (45%): erythrocytes (red blood cells, O₂ transport), leucocytes (white blood cells, immune defence) and thrombocytes (platelets, haemostasis). Haematopoiesis occurs primarily in the red bone marrow of flat and irregular bones. The lymphoid organs (thymus, spleen, lymph nodes) also play key roles.</div>
+    <div class="sc-grid">
+      <div class="sc-item"><div class="sc-item-en">Blood</div><div class="sc-item-pt">Sangue — haemo- / haemato-</div></div>
+      <div class="sc-item"><div class="sc-item-en">Erythrocytes / RBC</div><div class="sc-item-pt">Eritrócitos / Hemácias</div></div>
+      <div class="sc-item"><div class="sc-item-en">Leucocytes / WBC</div><div class="sc-item-pt">Leucócitos</div></div>
+      <div class="sc-item"><div class="sc-item-en">Platelets / Thrombocytes</div><div class="sc-item-pt">Plaquetas / Trombócitos</div></div>
+      <div class="sc-item"><div class="sc-item-en">Plasma</div><div class="sc-item-pt">Plasma</div></div>
+      <div class="sc-item"><div class="sc-item-en">Haemoglobin</div><div class="sc-item-pt">Hemoglobina — Hb</div></div>
+      <div class="sc-item"><div class="sc-item-en">Haematocrit</div><div class="sc-item-pt">Hematócrito — Ht</div></div>
+      <div class="sc-item"><div class="sc-item-en">Coagulation</div><div class="sc-item-pt">Coagulação — clotting cascade</div></div>
+    </div>
+  </div>
+
+  <div class="clinical-note" data-reveal>
+    <span class="cn-label">Systems Overview — Quick Reference</span>
+    <p class="cn-text">The eleven body systems: <strong>Cardiovascular</strong> · <strong>Respiratory</strong> · <strong>Nervous</strong> · <strong>Musculoskeletal</strong> · <strong>Digestive</strong> · <strong>Endocrine</strong> · <strong>Immune / Lymphatic</strong> · <strong>Urinary</strong> · <strong>Integumentary</strong> · <strong>Reproductive</strong> · <strong>Haematopoietic</strong>. In clinical practice, symptoms rarely respect system boundaries — the physician's task is to think across systems and communicate across specialties with precision.</p>
+  </div>
+
+</section>
+
+</main>
+
+<!-- MORE -->
+<div class="more-section">
+  <div class="more-left">Vocabulary is the foundation.<br><em>Build on it every day.</em></div>
+  <div class="more-links">
+    <a href="https://institutomdtalk.github.io/portaldoaluno/" class="btn-more" target="_blank">Return to Student Portal <span class="btn-arrow">&#8594;</span></a>
+  </div>
+</div>
+
+<footer>
+  <p class="footer-brand">Instituto MD Talk</p>
+  <p class="footer-copy">The Human Body · Medical Vocabulary · Clinical English &nbsp;&#183;&nbsp; 2026</p>
+</footer>
+
+</div><!-- /#page -->
+
+<script>
+/* PIN */
+const CORRECT = '2204';
+let entered = '';
+function updateDots() { for (let i=0;i<4;i++) document.getElementById('d'+i).classList.toggle('filled', i < entered.length); }
+function shakeError() {
+  const dots = document.querySelector('.pin-dots');
+  dots.style.animation = 'shake 0.45s ease';
+  document.getElementById('pin-error').classList.add('show');
+  setTimeout(() => { document.getElementById('pin-error').classList.remove('show'); dots.style.animation = ''; }, 1800);
+}
+function unlock() {
+  document.getElementById('pin-screen').classList.add('unlocking');
+  setTimeout(() => {
+    document.getElementById('pin-screen').style.display = 'none';
+    document.getElementById('page').classList.add('revealed');
+    initObserver();
+  }, 900);
+}
+document.querySelectorAll('.pin-key').forEach(key => {
+  key.addEventListener('click', () => {
+    const v = key.dataset.v; if (!v) return;
+    key.classList.add('pressed'); setTimeout(() => key.classList.remove('pressed'), 140);
+    if (v === 'del') { entered = entered.slice(0,-1); updateDots(); return; }
+    if (entered.length >= 4) return;
+    entered += v; updateDots();
+    if (entered.length === 4) setTimeout(() => { if (entered === CORRECT) unlock(); else { entered=''; updateDots(); shakeError(); } }, 200);
+  });
+});
+document.addEventListener('keydown', e => {
+  if (document.getElementById('pin-screen').style.display === 'none') return;
+  if (e.key >= '0' && e.key <= '9') document.querySelector(`.pin-key[data-v="${e.key}"]`)?.click();
+  if (e.key === 'Backspace') document.querySelector('.pin-key[data-v="del"]')?.click();
+});
+
+/* SCROLL REVEAL */
+function initObserver() {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.07 });
+  document.querySelectorAll('[data-reveal]').forEach(el => obs.observe(el));
+}
+
+/* SIDE NAV */
+function toggleNav() {
+  document.getElementById('sideNav').classList.toggle('open');
+  document.getElementById('navOverlay').classList.toggle('show');
+  document.getElementById('navToggle').classList.toggle('open');
+  document.body.style.overflow = document.getElementById('sideNav').classList.contains('open') ? 'hidden' : '';
+}
+function closeNav() {
+  document.getElementById('sideNav').classList.remove('open');
+  document.getElementById('navOverlay').classList.remove('show');
+  document.getElementById('navToggle').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNav(); });
+const sideLinks = document.querySelectorAll('.side-nav-link');
+window.addEventListener('scroll', () => {
+  let cur = '';
+  document.querySelectorAll('section[id]').forEach(s => { if (window.scrollY >= s.offsetTop - 140) cur = s.id; });
+  sideLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#'+cur));
+}, { passive: true });
+</script>
+</body>
+</html>
